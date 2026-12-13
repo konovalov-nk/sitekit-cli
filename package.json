@@ -1,0 +1,16 @@
+{
+  "name": "@konovalov-nk/sitekit-cli",
+  "version": "0.1.0",
+  "description": "Publish Markdown sites with Eleventy, pgs.sh and Cloudflare",
+  "private": true,
+  "type": "module",
+  "bin": { "sitekit": "./sitekit.mjs" },
+  "files": ["sitekit.mjs", "lib", "theme"],
+  "engines": { "node": ">=22.12" },
+  "scripts": { "test": "node --test" },
+  "dependencies": {
+    "@11ty/eleventy": "3.1.5",
+    "@11ty/eleventy-plugin-syntaxhighlight": "5.0.2",
+    "culori": "4.0.2"
+  }
+}

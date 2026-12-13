@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="{{ (site.lang or 'en') | escape }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ (title or site.name) | escape }}</title>
+    {% if description or site.description %}<meta name="description" content="{{ (description or site.description) | escape }}">{% endif %}
+    <link rel="stylesheet" href="/assets/{{ stylesheet }}">
+    <script>
+      (function() {
+        var theme = localStorage.getItem("theme");
+        if (!theme) {
+          theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        if (theme === "dark") {
+          document.documentElement.classList.add("dark");
+        }
+        var palette = localStorage.getItem("palette");
+        if (palette) {
+          document.documentElement.setAttribute("data-palette", palette);
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header-row">
+        <a class="brand" href="/">{{ site.name | escape }}</a>
+        {% if site.nav %}
+        <nav class="nav" aria-label="Main navigation">
+          {% for label, href in site.nav %}
+          <a href="{{ href | escape }}">{{ label | escape }}</a>
+          {% endfor %}
+        </nav>
+        {% endif %}
+      </div>
+      <div class="header-rule">
+        <div class="header-rule-inner">
+          <div class="header-tools">
+            <button class="theme-toggle" aria-label="Toggle theme" onclick="toggleTheme()">&#127763;</button>
+            <button class="palette-pick" aria-label="Pick a color palette" onclick="randomPalette()">&#127912;</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-shell">
+      <main class="content">
+        {% if page.url != "/" %}
+          <div class="article-kicker">
+            <span>{{ (section or page.url.split("/")[1] | replace("-", " ") | capitalize) | escape }}</span>
+            {% if page.url.includes("draft") %}<span>Draft</span>{% else %}<span>Published</span>{% endif %}
+          </div>
+          <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <a href="/">Home</a>
+            {%- set parts = page.url.split("/") -%}
+            {%- set full = "" -%}
+            {%- for part in parts -%}
+              {%- if part -%}
+                {%- set full = full + part + "/" -%}
+                {%- if page.url == "/" + full -%}
+                   <span aria-current="page">{{ (title or part) | escape }}</span>
+                {%- else -%}
+                   <a href="/{{ full | escape }}">{{ part | replace("-", " ") | capitalize | escape }}</a>
+                {%- endif -%}
+              {%- endif -%}
+            {%- endfor -%}
+          </nav>
+        {% endif %}
+        {{ content | safe }}
+      </main>
+
+      <aside class="toc" aria-label="Table of contents" hidden>
+        <div class="toc-title">On this page</div>
+        <nav class="toc-nav"></nav>
+      </aside>
+    </div>
+
+    <script>
+      var palettes = {{ paletteIds | dump | safe }};
+
+      function withThemeTransition(fn) {
+        var html = document.documentElement;
+        html.classList.add("theme-transition");
+        fn();
+        setTimeout(function() {
+          html.classList.remove("theme-transition");
+        }, 350);
+      }
+
+      function toggleTheme() {
+        withThemeTransition(function() {
+          var html = document.documentElement;
+          var isDark = html.classList.toggle("dark");
+          localStorage.setItem("theme", isDark ? "dark" : "light");
+        });
+      }
+
+      function randomPalette() {
+        withThemeTransition(function() {
+          var html = document.documentElement;
+          var current = html.getAttribute("data-palette") || "default";
+          var next;
+          do {
+            next = palettes[Math.floor(Math.random() * palettes.length)];
+          } while (next === current && palettes.length > 1);
+          html.setAttribute("data-palette", next === "default" ? "" : next);
+          localStorage.setItem("palette", next === "default" ? "" : next);
+        });
+      }
+
+      (function buildToc() {
+        var toc = document.querySelector(".toc");
+        var nav = document.querySelector(".toc-nav");
+        if (!toc || !nav) return;
+
+        var headings = Array.prototype.slice.call(document.querySelectorAll(".content h2, .content h3"));
+        if (headings.length < 2) return;
+
+        headings.forEach(function(heading) {
+          if (!heading.id) {
+            heading.id = heading.textContent
+              .toLowerCase()
+              .replace(/[^\p{L}\p{N}]+/gu, "-")
+              .replace(/^-|-$/g, "");
+          }
+
+          var link = document.createElement("a");
+          link.href = "#" + heading.id;
+          link.textContent = heading.textContent;
+          link.className = "toc-link toc-link-" + heading.tagName.toLowerCase();
+          nav.appendChild(link);
+        });
+
+        toc.hidden = false;
+      })();
+    </script>
+    {% if site.footer or site.sponsor %}
+    <footer class="site-footer">
+      {% for label, href in site.footer %}
+      <a href="{{ href | escape }}">{{ label | escape }}</a>
+      {% endfor %}
+      {% if site.sponsor %}
+      <div class="footer-sponsor">
+        <a class="sponsor-btn" href="{{ site.sponsor.href | escape }}">{{ site.sponsor.label | escape }}</a>
+        {% if site.sponsor.note %}<p class="sponsor-note">{{ site.sponsor.note | escape }}</p>{% endif %}
+      </div>
+      {% endif %}
+    </footer>
+    {% endif %}
+  </body>
+</html>
